@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda — Pediatria</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; font-size: 14px; color: #222; background: #f5f7fb; }
+
+  .header { background: #1A6B3C; color: #fff; padding: 14px 16px 12px; border-bottom: 3px solid #2ECC71; }
+  .header h2 { font-size: 17px; margin-bottom: 2px; }
+  .header p  { font-size: 12px; opacity: .85; }
+
+  .section { padding: 12px; }
+  label { display: block; font-size: 12px; font-weight: bold; color: #444; margin: 0 0 5px; }
+
+  select, input, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid #BFC9D4;
+    border-radius: 6px; font-size: 14px; background: #fff;
+  }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: #2ECC71; }
+  input:disabled, textarea:disabled { background: #f0f0f0; color: #666; cursor: not-allowed; }
+  textarea { resize: vertical; min-height: 60px; }
+
+  .prof-card {
+    display: block; width: 100%; padding: 12px 14px; margin-bottom: 10px;
+    background: #fff; border: 1px solid #dde3ee; border-radius: 10px;
+    cursor: pointer; text-align: left; font-family: Arial, sans-serif;
+  }
+  .prof-card:active { background: #f0fff6; border-color: #2ECC71; }
+  .prof-card strong { display: block; font-size: 15px; color: #1A6B3C; margin-bottom: 2px; }
+  .prof-card span   { font-size: 12px; color: #777; }
+
+  .aba-btn {
+    display: block; width: 100%; padding: 10px 14px; margin-bottom: 6px;
+    background: #fff; border: 1px solid #dde3ee; border-radius: 8px;
+    font-size: 14px; font-weight: bold; color: #1A6B3C;
+    cursor: pointer; text-align: left; font-family: Arial, sans-serif;
+  }
+  .aba-btn:active { background: #f0fff6; border-color: #2ECC71; }
+
+  .slot {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; margin-bottom: 6px; border-radius: 8px;
+    border: 1px solid #dde3ee; background: #fff; cursor: pointer;
+  }
+  .slot:active { background: #f0fff6; }
+  .slot.ocupado { background: #C8E6C9 !important; border-color: #2ECC71; }
+  .slot.demanda { background: #FFF9C4; border-color: #F1C40F; }
+  .slot.enf     { background: #E8F5E9; border-color: #2ECC71; }
+
+  .slot-hora { font-weight: bold; font-size: 14px; color: #1A6B3C; min-width: 52px; }
+  .slot-info { font-size: 12px; color: #666; flex: 1; padding: 0 8px; }
+  .slot-nome { font-size: 12px; color: #555; max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .badge { font-size: 10px; padding: 3px 7px; border-radius: 10px; font-weight: bold; white-space: nowrap; }
+  .badge.livre   { background: #e0f0e0; color: #2d6a2d; }
+  .badge.ocupado { background: #2ECC71; color: #fff; }
+  .badge.demanda { background: #F1C40F; color: #333; }
+  .badge.enf     { background: #2ECC71; color: #fff; }
+
+  .form-panel { display: none; padding: 12px; border-top: 2px solid #1A6B3C; }
+  .form-title { font-size: 14px; font-weight: bold; color: #1A6B3C; margin-bottom: 12px; }
+  .field { margin-bottom: 10px; }
+  .req { color: #C0392B; }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+  .btn { flex: 1; padding: 12px 4px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; font-family: Arial, sans-serif; }
+  .btn-save  { background: #1A6B3C; color: #fff; }
+  .btn-clear { background: #e0e0e0; color: #444; }
+  .btn-back  { width: 100%; padding: 10px; border: none; border-radius: 8px; background: #f0f0f0; color: #555; font-size: 13px; cursor: pointer; margin-bottom: 12px; font-family: Arial, sans-serif; }
+
+  .msg { margin: 10px 0 0; padding: 10px 12px; border-radius: 6px; font-size: 13px; display: none; }
+  .msg.ok  { background: #d4edda; color: #155724; }
+  .msg.err { background: #f8d7da; color: #721c24; }
+  .loading { text-align: center; padding: 24px; color: #888; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h2>📅 Agenda — Pediatria</h2>
+  <p id="hSub">Selecione o profissional</p>
+</div>
+
+<div id="telaProfissionais" class="section">
+  <label style="margin-bottom:10px">Selecione o médico:</label>
+  <div id="listaProfissionais"><div class="loading">Carregando...</div></div>
+</div>
+
+<div id="telaAbas" class="section" style="display:none">
+  <button class="btn-back" onclick="voltarProfissionais()">← Voltar</button>
+  <div id="tituloProf" style="font-weight:bold;color:#1A6B3C;margin-bottom:10px;font-size:14px"></div>
+  <label style="margin-bottom:8px">Selecione a data:</label>
+  <div id="listaAbas"></div>
+</div>
+
+<div id="telaHorarios" class="section" style="display:none">
+  <button class="btn-back" onclick="voltarAbas()">← Voltar</button>
+  <div id="tituloData" style="font-weight:bold;color:#1A6B3C;margin-bottom:10px;font-size:14px"></div>
+  <div id="listaHorarios"><div class="loading">Carregando...</div></div>
+</div>
+
+<div id="formPanel" class="form-panel">
+  <button class="btn-back" onclick="voltarHorarios()">← Voltar</button>
+  <div class="form-title" id="formTitle"></div>
+  <div id="camposDinamicos"></div>
+  <div class="btn-row">
+    <button class="btn btn-save"  onclick="salvar()">💾 Salvar</button>
+    <button class="btn btn-clear" onclick="limpar()">🗑️ Limpar</button>
+  </div>
+  <div id="msg" class="msg"></div>
+</div>
+
+<script>
+  var API = "SUA_URL_AQUI";
+  var CONFIG = null;
+  var profAtual = null;
+  var abaAtual = null;
+  var rowAtual = null;
+  var slotAtual = null;
+  var horariosCache = [];
+
+  function api(params) {
+    var url = API + "?" + Object.keys(params).map(function(k) {
+      return k + "=" + encodeURIComponent(params[k]);
+    }).join("&");
+    return fetch(url).then(function(r) { return r.json(); });
+  }
+
+  function apiPost(dados) {
+    return fetch(API, {
+      method: "POST",
+      body: JSON.stringify(dados)
+    }).then(function(r) { return r.json(); });
+  }
+
+  api({ acao: "getConfig" }).then(function(cfg) {
+    CONFIG = cfg;
+    gerarCampos();
+    carregarProfissionais();
+  }).catch(function(e) {
+    document.getElementById("listaProfissionais").innerHTML =
+      '<div class="loading" style="color:red">Erro ao carregar: ' + e.message + '</div>';
+  });
+
+  function gerarCampos() {
+    var container = document.getElementById("camposDinamicos");
+    CONFIG.campos.forEach(function(f) {
+      var div = document.createElement("div");
+      div.className = "field";
+      var req = f.obrigatorio ? ' <span class="req">*</span>' : "";
+      var input = "";
+      if (f.tipo === "textarea") {
+        input = '<textarea id="' + f.id + '" placeholder="' + (f.placeholder || "") + '"></textarea>';
+      } else {
+        input = '<input id="' + f.id + '" type="text" placeholder="' + (f.placeholder || "") + '">';
+      }
+      div.innerHTML = '<label>' + f.label + req + '</label>' + input;
+      container.appendChild(div);
+    });
+  }
+
+  function carregarProfissionais() {
+    api({ acao: "getAbas" }).then(function(r) {
+      var el = document.getElementById("listaProfissionais");
+      if (!r.profissionais || !r.profissionais.length) {
+        el.innerHTML = '<div class="loading">Nenhuma data encontrada.</div>';
+        return;
+      }
+      var html = "";
+      r.profissionais.forEach(function(p) {
+        html += '<button class="prof-card" onclick=\'abrirProfissional(' + JSON.stringify(p) + ')\'>' +
+                '<strong>👨‍⚕️ ' + p.nome + '</strong>' +
+                '<span>' + p.labelDias + ' · ' + p.abas.length + ' data(s)</span>' +
+                '</button>';
+      });
+      el.innerHTML = html;
+    }).catch(function(e) {
+      document.getElementById("listaProfissionais").innerHTML =
+        '<div class="loading" style="color:red">Erro: ' + e.message + '</div>';
+    });
+  }
+
+  function abrirProfissional(prof) {
+    profAtual = prof;
+    document.getElementById("tituloProf").textContent = "👨‍⚕️ " + prof.nome;
+    document.getElementById("hSub").textContent = prof.nome + " · " + prof.labelDias;
+    var el = document.getElementById("listaAbas");
+    if (!prof.abas.length) {
+      el.innerHTML = '<div class="loading">Nenhuma data disponível.</div>';
+    } else {
+      var html = "";
+      prof.abas.forEach(function(a) {
+        var dataLabel = a.slice(prof.id.length + 1);
+        html += '<button class="aba-btn" onclick="abrirAba(\'' + a + '\')">📅 ' + dataLabel + '</button>';
+      });
+      el.innerHTML = html;
+    }
+    mostrar("telaAbas");
+  }
+
+  function abrirAba(nome) {
+    abaAtual = nome;
+    var dataLabel = nome.slice(profAtual.id.length + 1);
+    document.getElementById("tituloData").textContent = "📅 " + dataLabel + " — " + profAtual.nome;
+    document.getElementById("listaHorarios").innerHTML = '<div class="loading">Carregando...</div>';
+    mostrar("telaHorarios");
+
+    api({ acao: "getHorarios", nomeAba: nome, profId: profAtual.id }).then(function(r) {
+      if (r.erro) {
+        document.getElementById("listaHorarios").innerHTML =
+          '<div class="loading" style="color:red">' + r.erro + '</div>';
+        return;
+      }
+      horariosCache = r.horarios;
+      renderHorarios();
+    }).catch(function(e) {
+      document.getElementById("listaHorarios").innerHTML =
+        '<div class="loading" style="color:red">Erro: ' + e.message + '</div>';
+    });
+  }
+
+  function renderHorarios() {
+    var html = "";
+    horariosCache.forEach(function(h) {
+      var slotClass = "slot";
+      var badge = '<span class="badge livre">LIVRE</span>';
+      var infoText = h.tipoVaga || "";
+
+      if (h.ocupado) {
+        slotClass = "slot ocupado";
+        badge = '<span class="badge ocupado">OCUPADO</span>';
+      } else if (h.tipo === "demanda") {
+        slotClass = "slot demanda";
+        badge = '<span class="badge demanda">🟡 DEMANDA</span>';
+      } else if (h.tipo === "enf") {
+        slotClass = "slot enf";
+        badge = '<span class="badge enf">🟢 ENFª ' + (h.enf || "").toUpperCase() + '</span>';
+      }
+
+      var nomeLabel = (h.ocupado && h.nome)
+        ? '<span class="slot-nome">' + h.nome + '</span>'
+        : '<span class="slot-info">' + infoText + '</span>';
+
+      html += '<div class="' + slotClass + '" onclick="abrirForm(' + h.row + ')">' +
+              '<span class="slot-hora">🕐 ' + h.horario + '</span>' +
+              nomeLabel + badge + '</div>';
+    });
+    document.getElementById("listaHorarios").innerHTML = html;
+  }
+
+  function abrirForm(row) {
+    var h = null;
+    for (var i = 0; i < horariosCache.length; i++) {
+      if (horariosCache[i].row === row) { h = horariosCache[i]; slotAtual = i; break; }
+    }
+    if (!h) return;
+    rowAtual = row;
+
+    var dataLabel = abaAtual.slice(profAtual.id.length + 1);
+    document.getElementById("formTitle").textContent = "🕐 " + h.horario + " — " + dataLabel;
+
+    CONFIG.campos.forEach(function(f) {
+      var el = document.getElementById(f.id);
+      if (!el) return;
+      el.value = h[f.id] || "";
+      el.disabled = f.travado || false;
+    });
+
+    document.getElementById("msg").style.display = "none";
+    mostrar("formPanel");
+  }
+
+  function mostrar(tela) {
+    ["telaProfissionais","telaAbas","telaHorarios","formPanel"].forEach(function(id) {
+      document.getElementById(id).style.display = (id === tela) ? "block" : "none";
+    });
+  }
+
+  function voltarProfissionais() {
+    mostrar("telaProfissionais");
+    document.getElementById("hSub").textContent = "Selecione o profissional";
+  }
+  function voltarAbas()     { mostrar("telaAbas"); }
+  function voltarHorarios() { abrirAba(abaAtual); }
+
+  function showMsg(texto, tipo) {
+    var el = document.getElementById("msg");
+    el.textContent = texto; el.className = "msg " + tipo; el.style.display = "block";
+    if (tipo === "ok") setTimeout(function() { voltarHorarios(); }, 1500);
+  }
+
+  function salvar() {
+    var faltando = [];
+    CONFIG.campos.forEach(function(f) {
+      if (f.obrigatorio && !f.travado) {
+        var el = document.getElementById(f.id);
+        if (el && !el.value.trim()) faltando.push(f.label);
+      }
+    });
+    if (faltando.length) { showMsg("⚠️ Preencha: " + faltando.join(", "), "err"); return; }
+
+    var dados = { acao: "salvar", nomeAba: abaAtual, row: rowAtual };
+    CONFIG.campos.forEach(function(f) {
+      var el = document.getElementById(f.id);
+      dados[f.id] = el ? el.value.trim() : "";
+    });
+
+    apiPost(dados).then(function(r) {
+      showMsg(r.ok ? "✅ Agendado!" : r.msg, r.ok ? "ok" : "err");
+    }).catch(function(e) {
+      showMsg("Erro: " + e.message, "err");
+    });
+  }
+
+  function limpar() {
+    if (!confirm("Deseja realmente limpar este horário?")) return;
+    apiPost({ acao: "limpar", nomeAba: abaAtual, row: rowAtual, profId: profAtual.id, slotIndex: slotAtual })
+      .then(function(r) { if (r.ok) voltarHorarios(); })
+      .catch(function(e) { showMsg("Erro: " + e.message, "err"); });
+  }
+</script>
+</body>
+</html>
